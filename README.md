@@ -53,6 +53,19 @@ Common flags:
 - `--output <path>` (or `-o`)
 - `--dialect generic|postgres` (SQL only)
 
+## Save output to a file
+
+Use `--output` (or `-o`) to write generated content to disk.
+
+```bash
+./json2x csv data.json --output data.csv
+./json2x sql data.json --output schema.sql
+./json2x ts data.json --output types.ts
+./json2x docs data.json --output docs.md
+```
+
+Without `--output`, `json2x` prints to stdout.
+
 ## Release
 
 Push a tag like `v0.1.0` to trigger the GitHub Actions workflow in `.github/workflows/release.yml`.
