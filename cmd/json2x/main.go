@@ -34,8 +34,12 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 	inputFormat := fs.String("input-format", "auto", "input format: auto|json|jsonl")
 	dialect := fs.String("dialect", "generic", "sql dialect: generic|postgres")
 
-	if err := fs.Parse(args); err != nil {
+	flagArgs, rest := splitArgs(fs, args)
+	if err := fs.Parse(flagArgs); err != nil {
 		return err
+	}
+	if len(rest) > 1 {
+		return fmt.Errorf("expected at most one input file")
 	}
 
 	target := subcommand
@@ -56,7 +60,6 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 		*output = *shortOutput
 	}
 
-	rest := fs.Args()
 	inputPath := "-"
 	if len(rest) >= 1 {
 		inputPath = rest[0]
@@ -103,6 +106,27 @@ func run(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) err
 	}
 	_, err = io.WriteString(stdout, result)
 	return err
+}
+
+// Keep flags after the input path valid without changing Go's flag syntax.
+func splitArgs(fs *flag.FlagSet, args []string) (flags, positional []string) {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			return flags, append(positional, args[i+1:]...)
+		}
+		if arg == "-" || !strings.HasPrefix(arg, "-") {
+			positional = append(positional, arg)
+			continue
+		}
+		flags = append(flags, arg)
+		name, _, inlined := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(arg, "-"), "-"), "=")
+		if f := fs.Lookup(name); f != nil && !inlined && i+1 < len(args) {
+			i++
+			flags = append(flags, args[i])
+		}
+	}
+	return flags, positional
 }
 
 func isTarget(s string) bool {
